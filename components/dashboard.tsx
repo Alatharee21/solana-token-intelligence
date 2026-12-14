@@ -1,0 +1,532 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Icon } from "@/components/icon";
+import MarketChart from "@/components/market-chart";
+import Sidebar from "@/components/sidebar";
+import { fetchJson } from "@/lib/client-api";
+import {
+  formatCurrency,
+  formatPercentage,
+  formatTimestamp,
+  type MarketCoin,
+  type MarketSummary,
+  type SearchResponse,
+} from "@/lib/market-data";
+
+function MetricCard({
+  label,
+  value,
+  detail,
+  change,
+  loading,
+  index,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  change?: number | null;
+  loading: boolean;
+  index: number;
+}) {
+  const hasChange = change !== undefined && change !== null;
+
+  return (
+    <article className={`metric-card metric-${index}`}>
+      <div className="metric-top">
+        <span className="metric-label">{label}</span>
+        <span className="metric-icon">
+          <Icon name={index === 2 ? "explore" : "trend"} />
+        </span>
+      </div>
+      <div className={`metric-value${loading ? " loading-value" : ""}`}>
+        {loading ? <span className="spinner" aria-label="Loading" /> : value}
+      </div>
+      <div className="metric-bottom">
+        {hasChange ? (
+          <span className={`metric-change ${change >= 0 ? "positive-text" : "negative-text"}`}>
+            {formatPercentage(change)} <span className="metric-context">24h market cap</span>
+          </span>
+        ) : (
+          <span className="metric-change">{detail}</span>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function TokenMark({ symbol }: { symbol: string }) {
+  return <span className="token-mark token-mark-live">{symbol.slice(0, 1)}</span>;
+}
+
+function TokenRow({
+  token,
+  onSelect,
+}: {
+  token: MarketCoin;
+  onSelect: (coin: MarketCoin) => void;
+}) {
+  const change = token.priceChangePercentage24h;
+
+  return (
+    <tr>
+      <td>
+        <button className="asset-cell asset-select" onClick={() => onSelect(token)} type="button">
+          <TokenMark symbol={token.symbol} />
+          <span>
+            <strong>{token.name}</strong>
+            <small>{token.symbol}</small>
+          </span>
+        </button>
+      </td>
+      <td className="numeric-cell">{formatCurrency(token.currentPrice)}</td>
+      <td>
+        <span
+          className={`table-change ${
+            change === null ? "" : change >= 0 ? "positive-text" : "negative-text"
+          }`}
+        >
+          {formatPercentage(change)}
+        </span>
+      </td>
+      <td className="numeric-cell">{formatCurrency(token.marketCap, true)}</td>
+      <td className="numeric-cell">{formatCurrency(token.volume24h, true)}</td>
+      <td>
+        <button
+          className="row-action"
+          type="button"
+          aria-label={`View ${token.name} details`}
+          onClick={() => onSelect(token)}
+        >
+          <Icon name="arrow" />
+        </button>
+      </td>
+    </tr>
+  );
+}
+
+function MoverList({
+  title,
+  coins,
+  onSelect,
+}: {
+  title: string;
+  coins: MarketCoin[];
+  onSelect: (coin: MarketCoin) => void;
+}) {
+  return (
+    <div className="mover-group">
+      <div className="mover-group-title">{title}</div>
+      {coins.length === 0 ? (
+        <div className="mover-empty">No 24h change data available.</div>
+      ) : (
+        coins.slice(0, 3).map((token) => (
+          <button
+            className="mover-row mover-select"
+            key={token.id}
+            onClick={() => onSelect(token)}
+            type="button"
+          >
+            <TokenMark symbol={token.symbol} />
+            <span className="mover-name">
+              <strong>{token.symbol}</strong>
+              <small>{token.name}</small>
+            </span>
+            <span className="mover-change">
+              <strong className={
+                token.priceChangePercentage24h === null
+                  ? ""
+                  : token.priceChangePercentage24h >= 0
+                    ? "positive-text"
+                    : "negative-text"
+              }>
+                {formatPercentage(token.priceChangePercentage24h)}
+              </strong>
+              <small>24h</small>
+            </span>
+          </button>
+        ))
+      )}
+    </div>
+  );
+}
+
+function TokenDetails({
+  token,
+  onClose,
+}: {
+  token: MarketCoin;
+  onClose: () => void;
+}) {
+  const change = token.priceChangePercentage24h;
+
+  return (
+    <div
+      className="modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <section
+        aria-labelledby="token-details-title"
+        aria-modal="true"
+        className="token-details"
+        role="dialog"
+      >
+        <div className="details-heading">
+          <div className="asset-cell">
+            <TokenMark symbol={token.symbol} />
+            <span>
+              <strong id="token-details-title">{token.name}</strong>
+              <small>{token.symbol} · CoinGecko market data</small>
+            </span>
+          </div>
+          <button className="details-close" type="button" onClick={onClose} aria-label="Close details">
+            ×
+          </button>
+        </div>
+        <div className="details-price">{formatCurrency(token.currentPrice)}</div>
+        <div
+          className={`details-change ${
+            change === null ? "" : change >= 0 ? "positive-text" : "negative-text"
+          }`}
+        >
+          {formatPercentage(change)} <span>24h</span>
+        </div>
+        <div className="details-grid">
+          <div><small>Market cap</small><strong>{formatCurrency(token.marketCap, true)}</strong></div>
+          <div><small>24h volume</small><strong>{formatCurrency(token.volume24h, true)}</strong></div>
+          <div><small>Market cap rank</small><strong>{token.marketCapRank ?? "—"}</strong></div>
+          <div><small>Source update</small><strong>{formatTimestamp(token.lastUpdated)}</strong></div>
+        </div>
+        <p className="details-source">Market figures are supplied by CoinGecko Pro.</p>
+      </section>
+    </div>
+  );
+}
+
+export default function Dashboard() {
+  const [market, setMarket] = useState<MarketSummary | null>(null);
+  const [marketLoading, setMarketLoading] = useState(true);
+  const [marketError, setMarketError] = useState<string | null>(null);
+  const [lastSuccess, setLastSuccess] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [query, setQuery] = useState("");
+  const [searchResults, setSearchResults] = useState<MarketCoin[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [selectedToken, setSelectedToken] = useState<MarketCoin | null>(null);
+
+  const loadMarket = useCallback(async (isRefresh = false) => {
+    if (isRefresh) setRefreshing(true);
+    else setMarketLoading(true);
+    setMarketError(null);
+    try {
+      const endpoint = isRefresh ? "/api/market?refresh=1" : "/api/market";
+      const response = await fetchJson<MarketSummary>(endpoint);
+      setMarket(response);
+      setLastSuccess(new Date().toISOString());
+    } catch (error) {
+      setMarketError(
+        error instanceof Error ? error.message : "Could not load market data.",
+      );
+    } finally {
+      setMarketLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadMarket();
+  }, [loadMarket]);
+
+  useEffect(() => {
+    const normalizedQuery = query.trim();
+    if (normalizedQuery.length < 2) {
+      setSearchResults([]);
+      setSearchError(null);
+      setSearchLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => {
+      setSearchLoading(true);
+      setSearchError(null);
+      fetchJson<SearchResponse>(
+        `/api/coins/search?q=${encodeURIComponent(normalizedQuery)}`,
+        controller.signal,
+      )
+        .then((response) => setSearchResults(response.coins))
+        .catch((error: unknown) => {
+          if (controller.signal.aborted) return;
+          setSearchResults([]);
+          setSearchError(
+            error instanceof Error ? error.message : "Token search failed.",
+          );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setSearchLoading(false);
+        });
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [query]);
+
+  const visibleTokens = useMemo(() => market?.tokens.slice(0, 10) ?? [], [market]);
+  const solana = market?.solana ?? null;
+
+  return (
+    <div className="app-shell">
+      <Sidebar />
+      <main className="main-content" id="overview">
+        <header className="topbar">
+          <div className="mobile-brand">
+            <span className="brand-mark" aria-hidden="true"><span /><span /><span /></span>
+            <strong>solintel</strong>
+          </div>
+          <div className="breadcrumb">
+            <span>Workspace</span>
+            <span className="breadcrumb-slash">/</span>
+            <strong>Overview</strong>
+          </div>
+          <div className="search-container">
+            <label className="search-box">
+              <Icon name="search" />
+              <input
+                aria-label="Search CoinGecko tokens"
+                autoComplete="off"
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search tokens..."
+                type="search"
+                value={query}
+              />
+              <kbd>⌘ K</kbd>
+            </label>
+            {query.trim().length >= 2 && (
+              <div className="search-results" role="listbox" aria-label="Token search results">
+                {searchLoading ? (
+                  <div className="search-message"><span className="spinner" /> Searching CoinGecko…</div>
+                ) : searchError ? (
+                  <div className="search-message search-error">{searchError}</div>
+                ) : searchResults.length === 0 ? (
+                  <div className="search-message">No matching coins found.</div>
+                ) : (
+                  searchResults.map((token) => (
+                    <button
+                      className="search-result"
+                      key={token.id}
+                      onClick={() => {
+                        setSelectedToken(token);
+                        setQuery("");
+                      }}
+                      role="option"
+                      type="button"
+                    >
+                      <TokenMark symbol={token.symbol} />
+                      <span className="search-result-name">
+                        <strong>{token.name}</strong>
+                        <small>{token.symbol}</small>
+                      </span>
+                      <span className="search-result-price">{formatCurrency(token.currentPrice)}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+          <button className="avatar-button" type="button" aria-label="Account menu">
+            <span>ST</span>
+            <Icon name="chevron" />
+          </button>
+        </header>
+
+        <div className="dashboard-body">
+          <section className="welcome-row">
+            <div>
+              <div className="eyebrow welcome-eyebrow">SOLANA ECOSYSTEM <span /></div>
+              <h1>Market overview</h1>
+              <p>A clearer view of the Solana token ecosystem.</p>
+            </div>
+            <div className="market-controls">
+              <div className={`snapshot-badge ${market ? "live-badge" : ""}`}>
+                <span className="snapshot-dot" />
+                {market ? "CoinGecko Pro · Live" : "Live data"}
+              </div>
+              <button
+                className="refresh-button"
+                disabled={refreshing || marketLoading}
+                onClick={() => void loadMarket(true)}
+                type="button"
+              >
+                <span className={refreshing ? "refresh-symbol spinning" : "refresh-symbol"}>↻</span>
+                Refresh
+              </button>
+            </div>
+          </section>
+
+          {marketError && (
+            <div className="market-alert" role="alert">
+              <span>{marketError}</span>
+              <button type="button" onClick={() => void loadMarket(true)}>Try again</button>
+            </div>
+          )}
+
+          <div className="update-status" aria-live="polite">
+            {lastSuccess
+              ? `Last successful update ${formatTimestamp(lastSuccess)}`
+              : marketLoading
+                ? "Connecting to CoinGecko Pro…"
+                : "No successful market data update yet"}
+          </div>
+
+          <section className="metrics-grid" aria-label="Solana market summary">
+            <MetricCard
+              change={solana?.marketCapChangePercentage24h}
+              detail="24h market-cap change unavailable"
+              index={0}
+              label="Solana market cap"
+              loading={marketLoading && market === null}
+              value={formatCurrency(market?.solanaMarketCap ?? null, true)}
+            />
+            <MetricCard
+              detail={
+                market
+                  ? `Combined across ${market.tokenCount} returned assets`
+                  : "Combined 24h volume"
+              }
+              index={1}
+              label="24h trading volume"
+              loading={marketLoading && market === null}
+              value={formatCurrency(market?.totalVolume24h ?? null, true)}
+            />
+            <MetricCard
+              detail={market ? "Returned by CoinGecko" : "Tokens in returned dataset"}
+              index={2}
+              label="Tracked tokens"
+              loading={marketLoading && market === null}
+              value={market ? market.tokenCount.toLocaleString("en-US") : "—"}
+            />
+          </section>
+
+          <div className="content-grid">
+            <MarketChart
+              currentPrice={solana?.currentPrice ?? null}
+              priceChange={solana?.priceChangePercentage24h ?? null}
+            />
+            <section className="panel movers-panel" aria-labelledby="movers-title">
+              <div className="panel-heading">
+                <div>
+                  <div className="eyebrow">SOLANA ECOSYSTEM · 24H</div>
+                  <h2 id="movers-title">Market movers</h2>
+                </div>
+                <button className="icon-button" aria-label="Refresh market movers" onClick={() => void loadMarket(true)} type="button">
+                  <span className={refreshing ? "refresh-symbol spinning" : "refresh-symbol"}>↻</span>
+                </button>
+              </div>
+              {marketLoading && !market ? (
+                <div className="mover-loading"><span className="spinner" /> Loading movers…</div>
+              ) : market ? (
+                <div className="movers-list">
+                  <MoverList
+                    title="Top performers"
+                    coins={market.topPerformers}
+                    onSelect={setSelectedToken}
+                  />
+                  <MoverList
+                    title="Worst performers"
+                    coins={market.worstPerformers}
+                    onSelect={setSelectedToken}
+                  />
+                </div>
+              ) : (
+                <div className="mover-empty">Market movers are unavailable until data loads.</div>
+              )}
+              <a className="text-link" href="#tokens">
+                Explore tokens <Icon name="arrow" />
+              </a>
+            </section>
+          </div>
+
+          <section className="panel tokens-panel" id="tokens" aria-labelledby="tokens-title">
+            <div className="panel-heading tokens-heading">
+              <div>
+                <div className="eyebrow">SOLANA ECOSYSTEM</div>
+                <h2 id="tokens-title">Token watchlist</h2>
+              </div>
+              <span className="data-source-label">CoinGecko Pro market data</span>
+            </div>
+            <div className="table-scroll">
+              <table className="token-table">
+                <thead>
+                  <tr>
+                    <th>ASSET</th>
+                    <th>PRICE</th>
+                    <th>24H CHANGE</th>
+                    <th>MARKET CAP</th>
+                    <th>24H VOLUME</th>
+                    <th aria-label="More information" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {marketLoading && !market ? (
+                    <tr><td className="empty-state" colSpan={6}><span className="spinner" /> Loading CoinGecko market data…</td></tr>
+                  ) : visibleTokens.length > 0 ? (
+                    visibleTokens.map((token) => (
+                      <TokenRow key={token.id} onSelect={setSelectedToken} token={token} />
+                    ))
+                  ) : (
+                    <tr>
+                      <td className="empty-state" colSpan={6}>
+                        {marketError ? "Token market data is unavailable." : "No tokens were returned for this dataset."}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="table-footer">
+              <span>
+                {market
+                  ? `Showing ${visibleTokens.length} of ${market.tokenCount} returned assets`
+                  : "CoinGecko data unavailable"}
+              </span>
+              <span>Values in USD</span>
+            </div>
+          </section>
+
+          <section className="bottom-grid">
+            <div className="panel placeholder-panel" id="compare">
+              <span className="placeholder-icon"><Icon name="compare" /></span>
+              <div>
+                <div className="eyebrow">COMING INTO FOCUS</div>
+                <h2>Compare tokens</h2>
+                <p>Compare price action and fundamentals across Solana assets.</p>
+              </div>
+              <span className="coming-soon">Coming soon</span>
+            </div>
+            <div className="panel data-note" id="about">
+              <span className="note-icon">i</span>
+              <div>
+                <strong>Live market data · not investment advice</strong>
+                <p>Market figures and chart history are retrieved from CoinGecko Pro.</p>
+              </div>
+              <Icon className="note-link-icon" name="external" />
+            </div>
+          </section>
+
+          <footer className="page-footer">
+            <span>Solintel <span className="footer-separator">·</span> Research the Solana ecosystem</span>
+            <span>Source: CoinGecko Pro <span className="footer-separator">·</span> USD</span>
+          </footer>
+        </div>
+      </main>
+      {selectedToken && (
+        <TokenDetails token={selectedToken} onClose={() => setSelectedToken(null)} />
+      )}
+    </div>
+  );
+}
