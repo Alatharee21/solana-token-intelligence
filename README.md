@@ -1,4 +1,4 @@
-# Solana Token Intelligence
+# Solana Token Intelligence (https://solana-token-intelligence.vercel.app)
 
 A Next.js dashboard for exploring the Solana ecosystem with live market data from CoinGecko.
 
