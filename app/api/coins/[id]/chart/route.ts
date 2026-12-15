@@ -35,6 +35,10 @@ export async function GET(
           timestamp,
           price,
         })),
+        volumes: chart.total_volumes.map(([timestamp, price]) => ({
+          timestamp,
+          price,
+        })),
       },
       { headers: { "Cache-Control": "no-store" } },
     );

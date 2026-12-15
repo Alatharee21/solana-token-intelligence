@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -15,6 +15,7 @@ import {
   formatCurrency,
   formatPercentage,
   type ChartPoint,
+  type ChartHistory,
 } from "@/lib/market-data";
 
 const ranges = [
@@ -23,27 +24,47 @@ const ranges = [
   { label: "30D", days: "30" },
 ] as const;
 
-type ChartResponse = { prices: ChartPoint[] };
+type ChartResponse = ChartHistory;
 
 export default function MarketChart({
+  coinId = "solana",
+  coinName = "Solana",
   currentPrice,
   priceChange,
+  initialRange = "1",
+  onHistoryData,
+  compact = false,
 }: {
+  coinId?: string;
+  coinName?: string;
   currentPrice: number | null;
   priceChange: number | null;
+  initialRange?: "1" | "7" | "30";
+  onHistoryData?: (history: ChartHistory | null) => void;
+  compact?: boolean;
 }) {
-  const [range, setRange] = useState<(typeof ranges)[number]>(ranges[0]);
+  const [range, setRange] = useState<(typeof ranges)[number]>(
+    () => ranges.find((item) => item.days === initialRange) ?? ranges[0],
+  );
   const [points, setPoints] = useState<ChartPoint[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const gradientId = `marketFill${useId().replace(/:/g, "")}`;
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    onHistoryData?.(null);
 
-    fetchJson<ChartResponse>(`/api/coins/solana/chart?days=${range.days}`, controller.signal)
-      .then((response) => setPoints(response.prices))
+    fetchJson<ChartResponse>(
+      `/api/coins/${encodeURIComponent(coinId)}/chart?days=${range.days}`,
+      controller.signal,
+    )
+      .then((response) => {
+        setPoints(response.prices);
+        onHistoryData?.(response);
+      })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted) return;
         setError(
@@ -52,13 +73,14 @@ export default function MarketChart({
             : "Could not load SOL price history.",
         );
         setPoints(null);
+        onHistoryData?.(null);
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [range]);
+  }, [coinId, onHistoryData, range]);
 
   const chartData =
     points?.map((point) => ({
@@ -73,11 +95,11 @@ export default function MarketChart({
     })) ?? [];
 
   return (
-    <section className="panel chart-panel" aria-labelledby="chart-title">
+    <section className={`panel chart-panel${compact ? " compact-chart-panel" : ""}`} aria-labelledby={`chart-title-${coinId}`}>
       <div className="panel-heading chart-heading">
         <div>
-          <div className="eyebrow">MARKET PERFORMANCE</div>
-          <h2 id="chart-title">Solana price</h2>
+          <div className="eyebrow">{compact ? "TOKEN HISTORY" : "MARKET PERFORMANCE"}</div>
+          <h2 id={`chart-title-${coinId}`}>{coinName} price</h2>
         </div>
         <div className="range-switch" aria-label="Chart time range">
           {ranges.map((item) => (
@@ -110,7 +132,7 @@ export default function MarketChart({
       </div>
       <div className="chart-wrap" aria-live="polite">
         {loading ? (
-          <div className="chart-message"><span className="spinner" /> Loading price history…</div>
+          <div className="chart-message"><span className="spinner" /> Loading {coinName} price history…</div>
         ) : error ? (
           <div className="chart-message chart-error">{error}</div>
         ) : chartData.length === 0 ? (
@@ -119,7 +141,7 @@ export default function MarketChart({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}>
               <defs>
-                <linearGradient id="solanaFill" x1="0" x2="0" y1="0" y2="1">
+                <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
                   <stop offset="0%" stopColor="#9b83ff" stopOpacity={0.28} />
                   <stop offset="100%" stopColor="#9b83ff" stopOpacity={0} />
                 </linearGradient>
@@ -156,8 +178,8 @@ export default function MarketChart({
               <Area
                 activeDot={{ r: 4, fill: "#b2a1ff", stroke: "#171821", strokeWidth: 2 }}
                 dataKey="price"
-                fill="url(#solanaFill)"
-                name="SOL"
+                fill={`url(#${gradientId})`}
+                name={coinName}
                 stroke="#a48dff"
                 strokeWidth={2.2}
                 type="monotone"
@@ -167,7 +189,7 @@ export default function MarketChart({
         )}
       </div>
       <div className="chart-disclaimer">
-        {error ? "Live chart data unavailable" : `Live CoinGecko history · ${range.label}`}
+        {error ? "Live chart data unavailable" : `CoinGecko market history · ${range.label}`}
       </div>
     </section>
   );

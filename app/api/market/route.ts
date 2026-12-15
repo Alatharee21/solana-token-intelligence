@@ -1,53 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
-import { asApiError, fetchCoinGecko } from "@/lib/coingecko";
-import type { CoinGeckoMarket } from "@/lib/coin-gecko-types";
-import { toMarketCoin } from "@/lib/coin-gecko-types";
+import { asApiError } from "@/lib/coingecko";
+import { getSolanaMarketTokens } from "@/lib/solana-market";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
   try {
-    const markets = await fetchCoinGecko<CoinGeckoMarket[]>(
-      "/coins/markets",
-      {
-        vs_currency: "usd",
-        category: "solana-ecosystem",
-        order: "market_cap_desc",
-        per_page: "100",
-        page: "1",
-        price_change_percentage: "24h",
-      },
+    const tokens = await getSolanaMarketTokens(
       request.nextUrl.searchParams.get("refresh") === "1" ? 0 : 60,
     );
 
-    const solana = markets.find((coin) => coin.id === "solana") ?? null;
-    const volumeValues = markets
-      .map((coin) => coin.total_volume)
+    const solana = tokens.find((coin) => coin.id === "solana") ?? null;
+    const volumeValues = tokens
+      .map((coin) => coin.volume24h)
       .filter((value): value is number => typeof value === "number");
     const totalVolume24h =
       volumeValues.length > 0
         ? volumeValues.reduce((total, value) => total + value, 0)
         : null;
-    const rankedByChange = markets
+    const rankedByChange = tokens
       .filter(
-        (coin): coin is CoinGeckoMarket & { price_change_percentage_24h: number } =>
-          typeof coin.price_change_percentage_24h === "number",
+        (coin) => typeof coin.priceChangePercentage24h === "number",
       )
-      .sort(
-        (left, right) =>
-          right.price_change_percentage_24h -
-          left.price_change_percentage_24h,
+      .sort((left, right) =>
+        (right.priceChangePercentage24h ?? 0) -
+        (left.priceChangePercentage24h ?? 0),
       );
 
     return NextResponse.json(
       {
-        solana: solana ? toMarketCoin(solana) : null,
-        solanaMarketCap: solana?.market_cap ?? null,
+        solana,
+        solanaMarketCap: solana?.marketCap ?? null,
         totalVolume24h,
-        tokenCount: markets.length,
-        tokens: markets.map(toMarketCoin),
-        topPerformers: rankedByChange.slice(0, 4).map(toMarketCoin),
-        worstPerformers: rankedByChange.slice(-4).reverse().map(toMarketCoin),
+        tokenCount: tokens.length,
+        tokens,
+        topPerformers: rankedByChange.slice(0, 4),
+        worstPerformers: rankedByChange.slice(-4).reverse(),
         updatedAt: new Date().toISOString(),
       },
       { headers: { "Cache-Control": "no-store" } },

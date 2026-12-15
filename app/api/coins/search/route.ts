@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { asApiError, fetchCoinGecko } from "@/lib/coingecko";
 import type {
+  CoinGeckoCoinIdentity,
   CoinGeckoMarket,
   CoinGeckoSearchCoin,
 } from "@/lib/coin-gecko-types";
 import { toMarketCoin } from "@/lib/coin-gecko-types";
+import { getSolanaContractMap } from "@/lib/solana-market";
 
 type CoinGeckoSearchResponse = {
   coins: CoinGeckoSearchCoin[];
@@ -27,7 +29,11 @@ export async function GET(request: NextRequest) {
       { query },
       60,
     );
-    const ids = search.coins.slice(0, 10).map((coin) => coin.id);
+    const contracts = await getSolanaContractMap();
+    const ids = search.coins
+      .filter((coin) => coin.id === "solana" || contracts.has(coin.id))
+      .slice(0, 10)
+      .map((coin) => coin.id);
     if (ids.length === 0) {
       return NextResponse.json({ coins: [] });
     }
@@ -48,7 +54,7 @@ export async function GET(request: NextRequest) {
     const coins = ids
       .map((id) => byId.get(id))
       .filter((coin): coin is CoinGeckoMarket => coin !== undefined)
-      .map(toMarketCoin);
+      .map((coin) => toMarketCoin(coin, contracts.get(coin.id) ?? null));
 
     return NextResponse.json(
       { coins },
