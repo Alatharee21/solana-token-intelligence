@@ -7,12 +7,25 @@ import type {
 import { toMarketCoin } from "@/lib/coin-gecko-types";
 
 const SOLANA_ECOSYSTEM_CATEGORY = "solana-ecosystem";
+const CONTRACT_MAP_CACHE_MS = 86_400_000;
+
+let contractMapCache:
+  | {
+      expiresAt: number;
+      value: Map<string, string>;
+    }
+  | undefined;
 
 export async function getSolanaContractMap(): Promise<Map<string, string>> {
+  if (contractMapCache && contractMapCache.expiresAt > Date.now()) {
+    return contractMapCache.value;
+  }
+
   const coins = await fetchCoinGecko<CoinGeckoCoinIdentity[]>(
     "/coins/list",
     { include_platform: "true" },
     86_400,
+    false,
   );
   const contracts = new Map<string, string>();
 
@@ -20,6 +33,11 @@ export async function getSolanaContractMap(): Promise<Map<string, string>> {
     const address = coin.platforms?.solana?.trim();
     if (address) contracts.set(coin.id, address);
   }
+
+  contractMapCache = {
+    expiresAt: Date.now() + CONTRACT_MAP_CACHE_MS,
+    value: contracts,
+  };
 
   return contracts;
 }

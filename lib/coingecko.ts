@@ -16,6 +16,7 @@ export async function fetchCoinGecko<T>(
   path: string,
   params: Record<string, string>,
   revalidateSeconds: number,
+  useNextCache = true,
 ): Promise<T> {
   const apiKey = process.env.COINGECKO_PRO_API_KEY;
   if (!apiKey) {
@@ -31,7 +32,7 @@ export async function fetchCoinGecko<T>(
   }
 
   const cacheOptions =
-    revalidateSeconds === 0
+    !useNextCache || revalidateSeconds === 0
       ? { cache: "no-store" as const }
       : { next: { revalidate: revalidateSeconds } };
 
