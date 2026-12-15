@@ -1,82 +1,152 @@
 # Solana Token Intelligence
 
-A Next.js dashboard for exploring the Solana token ecosystem with live CoinGecko Pro market data.
+A Next.js dashboard for exploring the Solana ecosystem with live market data from CoinGecko.
 
-## Setup
+## Features
 
-1. Install Node.js 20 or later.
-2. Install dependencies:
+- Market overview for the Solana ecosystem, including market cap, combined 24-hour volume, and the number of returned assets.
+- Market-cap-ranked token table with pagination.
+- Top and worst 24-hour performers.
+- Token search by name or symbol through CoinGecko.
+- Token detail modal with price, market cap, volume, rank, update time, and 1-, 7-, or 30-day USD price history.
+- Manual refresh controls with a short-lived cache for normal requests.
+- Preliminary Solana token Quick Check using CoinGecko on-chain liquidity, volume, and top-holder data where available.
+- Loading, error, and unavailable-data states.
+- Responsive dashboard layout.
 
-   ```bash
-   npm install
-   ```
+The project does not currently provide mint-address search, token comparison, a Solana RPC connection, or independent verification of mint or freeze authorities.
 
-3. Create your local environment file:
+## Technology
 
-   ```bash
-   cp .env.example .env.local
-   ```
+| Technology | Use |
+| --- | --- |
+| Next.js 15 App Router | Application framework and server route handlers |
+| React 18 | UI components and client state |
+| TypeScript | Typed application code |
+| Tailwind CSS 3 | Utility-based styling |
+| Recharts | Historical price charts |
+| CoinGecko Pro API | Market, search, chart, and on-chain data |
 
-4. Add your CoinGecko Pro API key to `.env.local`:
+## Getting Started
 
-   ```env
-   COINGECKO_PRO_API_KEY=your_key_here
-   ```
+### Prerequisites
 
-   Keep this key server-side. Do not prefix it with `NEXT_PUBLIC_` or add it to client-side code.
+- Node.js 20 or later
+- npm
+- A CoinGecko Pro API key
 
-5. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-6. Open `http://localhost:3000`.
-
-For a production build:
+### Install and configure
 
 ```bash
-npm run build
-npm run start
+npm install
+cp .env.example .env.local
 ```
 
-Configure `COINGECKO_PRO_API_KEY` in the deployment provider's environment settings when deploying.
-
-## Environment variables
-
-The repository includes [.env.example](.env.example), which contains variable names and placeholder values only:
+Add the key to `.env.local`:
 
 ```env
 COINGECKO_PRO_API_KEY=your_key_here
 ```
 
-Never commit `.env`, `.env.local`, or a real API key.
+The key is read only by server route handlers. Do not prefix it with `NEXT_PUBLIC_`, commit it, or expose it in client code.
 
-## How CoinGecko API was used
+### Run locally
 
-The application uses CoinGecko Pro endpoints through secure Next.js server route handlers:
+```bash
+npm run dev
+```
 
-- `/coins/markets` retrieves USD market data for the Solana ecosystem.
-- `/coins/list?include_platform=true` maps CoinGecko coin IDs to Solana platform addresses.
-- `/search` finds matching assets, which are then filtered to Solana-platform assets.
-- `/coins/{id}/market_chart` retrieves historical USD prices and total volumes for 1-, 7-, and 30-day ranges.
+Open `http://localhost:3000`.
 
-The browser only calls same-origin `/api` routes. The API key is added to upstream requests by the server and is never sent to the browser. The dashboard shows unavailable data as unavailable rather than inventing fallback figures.
+### Production build
 
-## How Solana is used
+```bash
+npm run build
+npm start
+```
 
-Solana is used as the application's data scope and identity model:
+Configure `COINGECKO_PRO_API_KEY` in the deployment environment before starting the production server.
 
-- The dashboard focuses on assets in CoinGecko's `solana-ecosystem` category.
-- Each market result is cross-checked against CoinGecko's `platforms.solana` mapping so that unrelated cryptocurrencies are excluded.
-- Solana token mint addresses are displayed when CoinGecko provides them.
-- Native SOL is treated separately because it does not have a token mint address.
-- CoinGecko platform mappings are labeled as market-source metadata, not as independent on-chain verification.
+## Environment Variables
 
-The project does not currently use a Solana RPC endpoint or independently verify token accounts, mint authorities, or other on-chain state.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `COINGECKO_PRO_API_KEY` | Yes | Authenticates server-side requests to the CoinGecko Pro API |
 
-## API routes
+[.env.example](.env.example) contains the variable name and a placeholder only.
 
-- `GET /api/market` returns the first 100 market-cap-ranked coins in CoinGecko's `solana-ecosystem` category and derives the SOL overview, returned-asset count, combined 24-hour volume, and top/worst 24-hour performers from that response. `?refresh=1` bypasses the short upstream cache for manual refreshes.
-- `GET /api/coins/{id}/chart?days=1|7|30` returns historical USD prices and volumes for a CoinGecko coin ID.
-- `GET /api/coins/search?q={query}` searches CoinGecko and returns market information for up to 10 matching Solana-platform coins.
+## Data Flow
+
+The browser communicates with same-origin Next.js route handlers. Each handler adds the server-side API key when it requests data from CoinGecko.
+
+- `GET /api/market` retrieves up to 100 market-cap-ranked assets from CoinGecko's `solana-ecosystem` category, then filters results using CoinGecko's Solana platform-address mapping. It derives the Solana overview, combined 24-hour volume, and top/worst performers.
+- `GET /api/coins/search?q={query}` searches CoinGecko and returns up to 10 matching assets that have a Solana platform mapping.
+- `GET /api/coins/{id}/chart?days=1|7|30` retrieves USD prices and volumes for a CoinGecko coin ID.
+- `GET /api/coins/{id}/quick-check?address={mint}` retrieves Solana on-chain liquidity, 24-hour volume, and top-holder percentages for a valid Solana mint address.
+
+The market route caches normal requests for 60 seconds. `?refresh=1` bypasses that cache. Contract-address mappings are cached for 24 hours. Chart data is cached for 5 minutes.
+
+The Quick Check is preliminary research only. It does not establish a token's legitimacy or security, and it does not report mint or freeze authority because those values are not verified through a Solana RPC endpoint. Holder data may be unavailable depending on the CoinGecko plan or endpoint response.
+
+## Solana Scope
+
+Solana is used as the application's data scope:
+
+- Market results are selected from CoinGecko's `solana-ecosystem` category.
+- Returned assets are cross-checked against CoinGecko's `platforms.solana` mappings.
+- SPL token mint addresses are displayed when CoinGecko supplies them.
+- Native SOL is identified separately and does not have a token mint address.
+- Platform mappings and on-chain values are presented as CoinGecko metadata, not independent on-chain verification.
+
+## Project Structure
+
+```text
+solana-token-intelligence/
+├── app/
+│   ├── api/
+│   │   ├── coins/
+│   │   │   ├── [id]/
+│   │   │   │   ├── chart/route.ts
+│   │   │   │   └── quick-check/route.ts
+│   │   │   └── search/route.ts
+│   │   └── market/route.ts
+│   ├── globals.css
+│   ├── layout.tsx
+│   └── page.tsx
+├── components/
+│   ├── dashboard.tsx
+│   ├── icon.tsx
+│   ├── market-chart.tsx
+│   ├── sidebar.tsx
+│   └── token-icon.tsx
+├── docs/
+│   └── screenshots/
+├── lib/
+│   ├── client-api.ts
+│   ├── coin-gecko-types.ts
+│   ├── coingecko.ts
+│   ├── market-data.ts
+│   └── solana-market.ts
+├── public/
+│   └── solana-logo.svg
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── tailwind.config.ts
+└── tsconfig.json
+```
+
+## Screenshots
+
+The repository has a `docs/screenshots/` directory for future screenshots. No screenshots are currently included because the project does not yet contain verified application captures.
+
+## Data Attribution
+
+Market and on-chain data is supplied by [CoinGecko](https://www.coingecko.com/en/api). The dashboard is an independent project and is not an official CoinGecko product.
+
+## Notes
+
+- The sidebar's Compare Tokens item is a placeholder; comparison is not implemented.
+- The UI displays unavailable values as unavailable rather than substituting zero.
+- The project uses USD for market values and chart data.

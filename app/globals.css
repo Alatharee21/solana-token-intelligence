@@ -1285,30 +1285,148 @@ p {
     height: 58px;
     padding: 0 12px;
   }
+}
 
-  /* Premium light theme */
-  :root {
-    color-scheme: light;
-    --page: #f6f7f9;
-    --sidebar: #ffffff;
-    --panel: #ffffff;
-    --panel-raised: #ffffff;
-    --border: #e3e5e9;
-    --border-soft: #eceef1;
-    --text: #15161b;
-    --muted: #686b76;
-    --subtle: #92959d;
-    --purple: #7357d8;
-    --green: #087f55;
-    --red: #c43f50;
-    --yellow: #f6c945;
-  }
+/* Keep the premium light theme authoritative after the legacy component rules. */
+.topbar,
+.search-results,
+.token-details {
+  background: #ffffff;
+}
 
-  body {
-    background:
-      linear-gradient(180deg, #ffffff 0, #f6f7f9 180px);
-    color: var(--text);
-  }
+.topbar {
+  border-bottom-color: #e2e4e8;
+}
+
+.search-results,
+.token-details {
+  border-color: #dfe1e6;
+}
+
+.search-result {
+  border-bottom-color: #eceef1;
+  color: #24252b;
+}
+
+.search-result:hover {
+  background: #f7f8fa;
+}
+
+.search-result-name small,
+.search-result-price,
+.search-message,
+.update-status,
+.metric-context,
+.chart-message,
+.mover-group-title,
+.mover-empty,
+.mover-loading,
+.data-source-label,
+.details-grid small,
+.details-source,
+.details-change span {
+  color: #72757e;
+}
+
+.search-error,
+.chart-error {
+  color: #b33143;
+}
+
+.refresh-button {
+  background: #ffffff;
+  border-color: #dce0e5;
+  color: #555963;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: #fff8d9;
+  border-color: #ead576;
+  color: #403713;
+}
+
+.live-badge {
+  color: #4b4218;
+}
+
+.live-badge .snapshot-dot {
+  background: #087f55;
+  box-shadow: none;
+}
+
+.market-alert {
+  background: #fff1f2;
+  border-color: #f2c6cb;
+  color: #9e3040;
+}
+
+.market-alert button {
+  color: #8d2938;
+}
+
+.spinner {
+  border-color: #dedbe9;
+  border-top-color: #7357d8;
+}
+
+.negative-pill {
+  background: #fdecef;
+  color: #c43f50;
+}
+
+.neutral-pill {
+  background: #f1f2f4;
+  color: #62656e;
+}
+
+.mover-group + .mover-group {
+  border-top-color: #eceef1;
+}
+
+.mover-select:hover .mover-name strong,
+.asset-select:hover strong {
+  color: #5f46bd;
+}
+
+.modal-backdrop {
+  background: rgba(18, 19, 23, 0.48);
+}
+
+.details-close {
+  color: #757880;
+}
+
+.details-grid {
+  border-top-color: #eceef1;
+}
+
+.details-grid strong {
+  color: #222329;
+}
+
+/* Premium light theme */
+:root {
+  color-scheme: light;
+  --page: #f6f7f9;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --panel-raised: #ffffff;
+  --border: #e3e5e9;
+  --border-soft: #eceef1;
+  --text: #15161b;
+  --muted: #686b76;
+  --subtle: #92959d;
+  --purple: #7357d8;
+  --green: #087f55;
+  --red: #c43f50;
+  --yellow: #f6c945;
+}
+
+body {
+  background:
+    linear-gradient(180deg, #ffffff 0, #f6f7f9 180px);
+  color: var(--text);
+}
 
   button:focus-visible,
   a:focus-visible,
@@ -1800,24 +1918,25 @@ p {
     color: #5f46bd;
   }
 
-  @media (max-width: 850px) {
-    .sidebar {
-      background: #ffffff;
-      border-bottom-color: #e2e4e8;
-      box-shadow: 0 5px 22px rgba(20, 21, 26, 0.05);
-    }
+@media (max-width: 850px) {
+  .sidebar {
+    background: #ffffff;
+    border-bottom-color: #e2e4e8;
+    box-shadow: 0 5px 22px rgba(20, 21, 26, 0.05);
+  }
+}
+
+@media (max-width: 680px) {
+  .coingecko-attribution {
+    margin-left: 0;
   }
 
-  @media (max-width: 680px) {
-    .coingecko-attribution {
-      margin-left: 0;
-    }
-
-    .data-note {
-      flex-wrap: wrap;
-    }
+  .data-note {
+    flex-wrap: wrap;
   }
+}
 
+@media (max-width: 680px) {
   .brand {
     margin-right: 12px;
   }
