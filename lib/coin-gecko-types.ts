@@ -12,6 +12,11 @@ export type CoinGeckoMarket = {
   last_updated: string | null;
 };
 
+export type CoinGeckoCoinIdentity = {
+  id: string;
+  platforms?: Record<string, string | null>;
+};
+
 export type CoinGeckoSearchCoin = {
   id: string;
   name: string;
@@ -20,9 +25,13 @@ export type CoinGeckoSearchCoin = {
 
 export type CoinGeckoMarketChart = {
   prices: [number, number][];
+  total_volumes: [number, number][];
 };
 
-export function toMarketCoin(coin: CoinGeckoMarket) {
+export function toMarketCoin(
+  coin: CoinGeckoMarket,
+  solanaContractAddress: string | null = null,
+) {
   return {
     id: coin.id,
     name: coin.name,
@@ -36,5 +45,8 @@ export function toMarketCoin(coin: CoinGeckoMarket) {
       coin.market_cap_change_percentage_24h ?? null,
     marketCapRank: coin.market_cap_rank,
     lastUpdated: coin.last_updated,
+    assetPlatformId: solanaContractAddress ? "solana" : null,
+    contractAddress: solanaContractAddress,
+    isNativeAsset: coin.id === "solana",
   };
 }

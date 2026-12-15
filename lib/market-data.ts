@@ -10,6 +10,9 @@ export type MarketCoin = {
   marketCapChangePercentage24h: number | null;
   marketCapRank: number | null;
   lastUpdated: string | null;
+  assetPlatformId: "solana" | null;
+  contractAddress: string | null;
+  isNativeAsset: boolean;
 };
 
 export type MarketSummary = {
@@ -26,6 +29,11 @@ export type MarketSummary = {
 export type ChartPoint = {
   timestamp: number;
   price: number;
+};
+
+export type ChartHistory = {
+  prices: ChartPoint[];
+  volumes: ChartPoint[];
 };
 
 export type SearchResponse = {
