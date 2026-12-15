@@ -12,10 +12,193 @@ import {
   formatTimestamp,
   type MarketCoin,
   type MarketSummary,
+  type QuickCheckResponse,
   type SearchResponse,
 } from "@/lib/market-data";
 
 const TOKENS_PER_PAGE = 10;
+const LOW_LIQUIDITY_THRESHOLD_USD = 50_000;
+const MODERATE_LIQUIDITY_THRESHOLD_USD = 250_000;
+
+type QuickCheckStatus = "low-concern" | "caution" | "needs-review" | "unavailable";
+
+function getQuickCheckStatus(
+  status: QuickCheckStatus,
+): { label: string; className: string } {
+  switch (status) {
+    case "low-concern":
+      return { label: "Low Concern", className: "quick-check-low" };
+    case "caution":
+      return { label: "Caution", className: "quick-check-caution" };
+    case "needs-review":
+      return { label: "Needs Review", className: "quick-check-review" };
+    default:
+      return { label: "Data unavailable", className: "quick-check-unavailable" };
+  }
+}
+
+function QuickCheckIndicator({
+  title,
+  status,
+  value,
+  explanation,
+}: {
+  title: string;
+  status: QuickCheckStatus;
+  value: string;
+  explanation: string;
+}) {
+  const badge = getQuickCheckStatus(status);
+  return (
+    <div className="quick-check-row">
+      <div>
+        <strong>{title}</strong>
+        <span>{explanation}</span>
+      </div>
+      <div className="quick-check-result">
+        <span className={`quick-check-badge ${badge.className}`}>{badge.label}</span>
+        <strong>{value}</strong>
+      </div>
+    </div>
+  );
+}
+
+function QuickCheck({ token }: { token: MarketCoin }) {
+  const [data, setData] = useState<QuickCheckResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!token.contractAddress) {
+      setData(null);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoading(true);
+    setError(null);
+    setData(null);
+
+    fetchJson<QuickCheckResponse>(
+      `/api/coins/${encodeURIComponent(token.id)}/quick-check?address=${encodeURIComponent(token.contractAddress)}`,
+      controller.signal,
+    )
+      .then(setData)
+      .catch((requestError: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "Quick Check data could not be loaded.",
+        );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [token.contractAddress, token.id]);
+
+  const liquidityStatus: QuickCheckStatus =
+    data?.liquidityUsd === null || data?.liquidityUsd === undefined
+      ? "unavailable"
+      : data.liquidityUsd < LOW_LIQUIDITY_THRESHOLD_USD
+        ? "needs-review"
+        : data.liquidityUsd < MODERATE_LIQUIDITY_THRESHOLD_USD
+          ? "caution"
+          : "low-concern";
+  const ratioStatus: QuickCheckStatus =
+    data?.volumeLiquidityRatio === null ||
+    data?.volumeLiquidityRatio === undefined
+      ? "unavailable"
+      : data.volumeLiquidityRatio > 2
+        ? "needs-review"
+        : data.volumeLiquidityRatio >= 0.5
+          ? "caution"
+          : "low-concern";
+  const holderStatus: QuickCheckStatus =
+    data?.holderDataAvailable &&
+    data.topHolderConcentration !== null
+      ? data.topHolderConcentration > 50
+        ? "needs-review"
+        : data.topHolderConcentration > 25
+          ? "caution"
+          : "low-concern"
+      : "unavailable";
+
+  return (
+    <section className="quick-check" aria-labelledby="quick-check-title">
+      <div className="quick-check-heading">
+        <div>
+          <div className="eyebrow">PRELIMINARY RESEARCH</div>
+          <h2 id="quick-check-title">Solana Token Quick Check</h2>
+        </div>
+        <span className="quick-check-source">CoinGecko onchain data</span>
+      </div>
+      {loading ? (
+        <div className="quick-check-message"><span className="spinner" /> Loading verified market indicators…</div>
+      ) : error ? (
+        <div className="quick-check-message quick-check-error">{error}</div>
+      ) : (
+        <div className="quick-check-list">
+          <QuickCheckIndicator
+            title="Liquidity"
+            status={liquidityStatus}
+            value={formatCurrency(data?.liquidityUsd ?? null, true)}
+            explanation={
+              liquidityStatus === "unavailable"
+                ? "No verified Solana pool liquidity was returned."
+                : "Below $50k: Needs Review; $50k–$250k: Caution; above $250k: Low Concern."
+            }
+          />
+          <QuickCheckIndicator
+            title="24h volume / liquidity"
+            status={ratioStatus}
+            value={
+              data?.volumeLiquidityRatio === null ||
+              data?.volumeLiquidityRatio === undefined
+                ? "Data unavailable"
+                : `${data.volumeLiquidityRatio.toFixed(2)}x`
+            }
+            explanation="A descriptive indicator only. Above 2x is flagged for review; it does not prove manipulation."
+          />
+          <QuickCheckIndicator
+            title="Top 10 holder concentration"
+            status={holderStatus}
+            value={
+              data?.topHolderConcentration === null ||
+              data?.topHolderConcentration === undefined
+                ? "Data unavailable"
+                : `${data.topHolderConcentration.toFixed(2)}% across ${data.topHolderCount ?? 0} holders`
+            }
+            explanation={
+              holderStatus === "unavailable"
+                ? "Holder distribution is not available for this token."
+                : "Above 50%: Needs Review; above 25%: Caution; 25% or less: Low Concern."
+            }
+          />
+          <QuickCheckIndicator
+            title="Mint authority"
+            status="unavailable"
+            value="Data unavailable"
+            explanation="Not included because mint authority has not been verified through Solana RPC."
+          />
+          <QuickCheckIndicator
+            title="Freeze authority"
+            status="unavailable"
+            value="Data unavailable"
+            explanation="Not included because freeze authority has not been verified through Solana RPC."
+          />
+        </div>
+      )}
+      <p className="quick-check-disclaimer">
+        Preliminary research only—not a security audit, legitimacy assessment, or investment advice.
+      </p>
+    </section>
+  );
+}
 
 function MetricCard({
   label,
@@ -205,6 +388,7 @@ function TokenDetails({
           currentPrice={token.currentPrice}
           priceChange={token.priceChangePercentage24h}
         />
+        <QuickCheck token={token} />
         <p className="details-source">Market figures are supplied by CoinGecko Pro.</p>
       </section>
     </div>

@@ -40,6 +40,17 @@ export type SearchResponse = {
   coins: MarketCoin[];
 };
 
+export type QuickCheckResponse = {
+  liquidityUsd: number | null;
+  volume24hUsd: number | null;
+  volumeLiquidityRatio: number | null;
+  topHolderConcentration: number | null;
+  topHolderCount: number | null;
+  holderDataAvailable: boolean;
+  mintAuthority: "unavailable";
+  freezeAuthority: "unavailable";
+};
+
 export function formatCurrency(value: number | null, compact = false): string {
   if (value === null || !Number.isFinite(value)) return "—";
 
