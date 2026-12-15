@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "@/components/icon";
 import MarketChart from "@/components/market-chart";
 import Sidebar from "@/components/sidebar";
+import TokenIcon from "@/components/token-icon";
 import { fetchJson } from "@/lib/client-api";
 import {
   formatCurrency,
@@ -57,10 +58,6 @@ function MetricCard({
   );
 }
 
-function TokenMark({ symbol }: { symbol: string }) {
-  return <span className="token-mark token-mark-live">{symbol.slice(0, 1)}</span>;
-}
-
 function TokenRow({
   token,
   onSelect,
@@ -74,7 +71,7 @@ function TokenRow({
     <tr>
       <td>
         <button className="asset-cell asset-select" onClick={() => onSelect(token)} type="button">
-          <TokenMark symbol={token.symbol} />
+          <TokenIcon image={token.image} symbol={token.symbol} />
           <span>
             <strong>{token.name}</strong>
             <small>{token.symbol}</small>
@@ -129,7 +126,7 @@ function MoverList({
             onClick={() => onSelect(token)}
             type="button"
           >
-            <TokenMark symbol={token.symbol} />
+            <TokenIcon image={token.image} symbol={token.symbol} size="small" />
             <span className="mover-name">
               <strong>{token.symbol}</strong>
               <small>{token.name}</small>
@@ -177,7 +174,7 @@ function TokenDetails({
       >
         <div className="details-heading">
           <div className="asset-cell">
-            <TokenMark symbol={token.symbol} />
+            <TokenIcon image={token.image} symbol={token.symbol} />
             <span>
               <strong id="token-details-title">{token.name}</strong>
               <small>{token.symbol} · CoinGecko market data</small>
@@ -352,7 +349,7 @@ export default function Dashboard() {
                       role="option"
                       type="button"
                     >
-                      <TokenMark symbol={token.symbol} />
+                      <TokenIcon image={token.image} symbol={token.symbol} size="small" />
                       <span className="search-result-name">
                         <strong>{token.name}</strong>
                         <small>{token.symbol}</small>
@@ -380,6 +377,12 @@ export default function Dashboard() {
             <div className="market-controls">
               <div className={`snapshot-badge ${market ? "live-badge" : ""}`}>
                 <span className="snapshot-dot" />
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  className="coingecko-mark"
+                  src="https://www.coingecko.com/favicon.ico"
+                />
                 {market ? "CoinGecko Pro · Live" : "Live data"}
               </div>
               <button
@@ -563,9 +566,26 @@ export default function Dashboard() {
               <span className="note-icon">i</span>
               <div>
                 <strong>Live market data · not investment advice</strong>
-                <p>Market figures and chart history are retrieved from CoinGecko Pro.</p>
+                <p>
+                  Market figures and chart history are retrieved from CoinGecko Pro.
+                  Solana Token Intelligence is an independent dashboard and is not an official CoinGecko product.
+                </p>
               </div>
-              <Icon className="note-link-icon" name="external" />
+              <a
+                aria-label="Visit CoinGecko"
+                className="coingecko-attribution"
+                href="https://www.coingecko.com/"
+                rel="noreferrer"
+                target="_blank"
+              >
+                <img
+                  alt=""
+                  aria-hidden="true"
+                  src="https://www.coingecko.com/favicon.ico"
+                />
+                CoinGecko
+                <Icon className="note-link-icon" name="external" />
+              </a>
             </div>
           </section>
 

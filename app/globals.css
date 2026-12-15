@@ -1162,6 +1162,538 @@ p {
     padding: 0 12px;
   }
 
+  /* Premium light theme */
+  :root {
+    color-scheme: light;
+    --page: #f6f7f9;
+    --sidebar: #ffffff;
+    --panel: #ffffff;
+    --panel-raised: #ffffff;
+    --border: #e3e5e9;
+    --border-soft: #eceef1;
+    --text: #15161b;
+    --muted: #686b76;
+    --subtle: #92959d;
+    --purple: #7357d8;
+    --green: #087f55;
+    --red: #c43f50;
+    --yellow: #f6c945;
+  }
+
+  body {
+    background:
+      linear-gradient(180deg, #ffffff 0, #f6f7f9 180px);
+    color: var(--text);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline-color: #7357d8;
+  }
+
+  .sidebar {
+    background: var(--sidebar);
+    border-right-color: #e4e6ea;
+    box-shadow: 8px 0 32px rgba(21, 22, 27, 0.025);
+  }
+
+  .brand-mark {
+    background: #17181d;
+    box-shadow: 0 7px 18px rgba(23, 24, 29, 0.16);
+  }
+
+  .brand-mark span {
+    background: var(--yellow);
+  }
+
+  .brand-copy small,
+  .sidebar-section-label,
+  .eyebrow,
+  .breadcrumb,
+  .breadcrumb-slash,
+  .sidebar-footnote,
+  .page-footer,
+  .footer-separator {
+    color: #7d8089;
+  }
+
+  .brand-copy strong,
+  .breadcrumb strong,
+  .welcome-row h1,
+  .panel-heading h2,
+  .metric-value,
+  .details-price {
+    color: #111318;
+  }
+
+  .nav-link {
+    color: #626672;
+  }
+
+  .nav-link:hover {
+    background: #f5f6f8;
+    color: #17181d;
+  }
+
+  .nav-link.active {
+    background: #fff8d9;
+    border-color: #f1dc77;
+    color: #17181d;
+  }
+
+  .nav-indicator {
+    background: #d7a900;
+  }
+
+  .network-card {
+    background: linear-gradient(135deg, #fbfaff, #f3fbf8);
+    border-color: #dfdbe9;
+  }
+
+  .network-card strong {
+    color: #24252b;
+  }
+
+  .network-card small {
+    align-items: center;
+    color: #72757e;
+    display: flex;
+    gap: 5px;
+  }
+
+  .solana-network-logo {
+    height: 26px;
+    object-fit: contain;
+    width: 26px;
+  }
+
+  .network-card .network-dot {
+    background: #10b981;
+    box-shadow: none;
+    height: 6px;
+    width: 6px;
+  }
+
+  .footer-orbit {
+    color: #7357d8;
+  }
+
+  .topbar {
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom-color: #e2e4e8;
+    box-shadow: 0 1px 0 rgba(20, 21, 25, 0.02);
+  }
+
+  .search-box {
+    background: #f7f8fa;
+    border-color: #dfe1e6;
+    color: #747781;
+  }
+
+  .search-box:focus-within {
+    border-color: #7357d8;
+    box-shadow: 0 0 0 3px rgba(115, 87, 216, 0.09);
+  }
+
+  .search-box input {
+    color: #17181d;
+  }
+
+  .search-box input::placeholder,
+  .search-box kbd {
+    color: #858892;
+  }
+
+  .search-box kbd {
+    border-color: #d9dce2;
+    background: #ffffff;
+  }
+
+  .avatar-button {
+    color: #747781;
+  }
+
+  .avatar-button > span {
+    background: #17181d;
+    border-color: #17181d;
+    color: #f6c945;
+  }
+
+  .welcome-row p,
+  .metric-label,
+  .metric-change,
+  .chart-range-caption,
+  .chart-disclaimer,
+  .mover-name small,
+  .mover-change small,
+  .asset-cell small,
+  .data-source-label,
+  .update-status,
+  .table-footer,
+  .details-grid small,
+  .details-source,
+  .details-change span,
+  .chart-message,
+  .mover-empty,
+  .mover-loading {
+    color: #72757e;
+  }
+
+  .welcome-eyebrow span {
+    background: #7357d8;
+  }
+
+  .snapshot-badge {
+    background: #fff8d9;
+    border-color: #ead576;
+    color: #4b4218;
+  }
+
+  .snapshot-dot {
+    background: #d3a800;
+    box-shadow: none;
+  }
+
+  .coingecko-mark {
+    border-radius: 4px;
+    height: 14px;
+    object-fit: contain;
+    width: 14px;
+  }
+
+  .live-badge {
+    color: #4b4218;
+  }
+
+  .live-badge .snapshot-dot {
+    background: #087f55;
+    box-shadow: none;
+  }
+
+  .metric-card,
+  .panel {
+    background: var(--panel);
+    border-color: var(--border);
+    box-shadow: 0 8px 24px rgba(24, 26, 31, 0.045);
+  }
+
+  .metric-card::after {
+    background: linear-gradient(135deg, rgba(246, 201, 69, 0.09), transparent 55%);
+  }
+
+  .metric-card:nth-child(2)::after {
+    background: linear-gradient(135deg, rgba(115, 87, 216, 0.07), transparent 55%);
+  }
+
+  .metric-card:nth-child(3)::after {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.07), transparent 55%);
+  }
+
+  .metric-icon {
+    background: #fff8d9;
+    border-color: #efda82;
+    color: #6a5917;
+  }
+
+  .metric-1 .metric-icon {
+    background: #f2efff;
+    border-color: #ddd6f7;
+    color: #7357d8;
+  }
+
+  .metric-2 .metric-icon {
+    background: #ecfaf4;
+    border-color: #cfeade;
+    color: #087f55;
+  }
+
+  .positive-text {
+    color: #087f55 !important;
+  }
+
+  .negative-text {
+    color: #c43f50 !important;
+  }
+
+  .range-switch {
+    background: #f5f6f8;
+    border-color: #dfe1e6;
+  }
+
+  .range-switch button {
+    color: #737680;
+  }
+
+  .range-switch button:hover {
+    color: #17181d;
+  }
+
+  .range-switch button.selected,
+  .range-switch .selected-range {
+    background: #17181d;
+    color: #f6c945;
+  }
+
+  .positive-pill {
+    background: #eaf8f1;
+    color: #087f55;
+  }
+
+  .negative-pill {
+    background: #fdecef;
+    color: #c43f50;
+  }
+
+  .neutral-pill {
+    background: #f1f2f4;
+    color: #62656e;
+  }
+
+  .icon-button,
+  .row-action {
+    background: #f7f8fa;
+    border-color: #dde0e5;
+    color: #6c7079;
+  }
+
+  .icon-button:hover,
+  .row-action:hover {
+    background: #fff8d9;
+    border-color: #ead576;
+    color: #3c3410;
+  }
+
+  .mover-row,
+  .mover-group + .mover-group,
+  .token-table td,
+  .token-table th,
+  .table-footer,
+  .details-grid,
+  .search-result,
+  .data-note {
+    border-color: #eceef1;
+  }
+
+  .mover-name strong,
+  .mover-change strong,
+  .asset-cell strong,
+  .details-grid strong,
+  .search-result-name strong {
+    color: #222329;
+  }
+
+  .mover-group-title,
+  .token-table th {
+    color: #858890;
+  }
+
+  .text-link {
+    color: #5f46bd;
+  }
+
+  .text-link:hover,
+  .table-footer a:hover,
+  .subtle-button:hover {
+    color: #4b339f;
+  }
+
+  .token-icon {
+    background: #f1f2f4;
+    border: 1px solid #e1e3e7;
+    border-radius: 50%;
+    display: inline-flex;
+    flex: 0 0 auto;
+    height: 32px;
+    object-fit: contain;
+    width: 32px;
+  }
+
+  .token-icon-small {
+    height: 28px;
+    width: 28px;
+  }
+
+  .token-icon-fallback {
+    align-items: center;
+    background: #f2f3f5;
+    color: #5f626b;
+    font-size: 11px;
+    font-weight: 700;
+    justify-content: center;
+  }
+
+  .token-table td {
+    color: #34363d;
+  }
+
+  .table-footer {
+    background: #fbfbfc;
+  }
+
+  .pagination button {
+    background: #ffffff;
+    border-color: #dce0e5;
+    color: #4f535d;
+  }
+
+  .pagination button:hover:not(:disabled) {
+    background: #fff8d9;
+    border-color: #ead576;
+    color: #3d3411;
+  }
+
+  .pagination button:disabled {
+    background: #f5f6f8;
+    color: #9a9da5;
+  }
+
+  .placeholder-panel,
+  .data-note {
+    background: #ffffff;
+  }
+
+  .placeholder-icon {
+    background: #fff8d9;
+    border-color: #ead576;
+    color: #675719;
+  }
+
+  .coming-soon {
+    background: #f2f3f5;
+    border-color: #dfe1e6;
+    color: #656871;
+  }
+
+  .note-icon {
+    border-color: #7357d8;
+    color: #7357d8;
+  }
+
+  .data-note strong {
+    color: #25262d;
+  }
+
+  .coingecko-attribution {
+    align-items: center;
+    color: #4e515a;
+    display: flex;
+    flex: 0 0 auto;
+    font-size: 9px;
+    gap: 6px;
+    margin-left: auto;
+  }
+
+  .coingecko-attribution:hover {
+    color: #111318;
+  }
+
+  .coingecko-attribution img {
+    border-radius: 3px;
+    height: 14px;
+    width: 14px;
+  }
+
+  .coingecko-attribution .note-link-icon {
+    color: #858892;
+    height: 11px;
+    width: 11px;
+  }
+
+  .refresh-button {
+    background: #ffffff;
+    border-color: #dce0e5;
+    color: #555963;
+  }
+
+  .refresh-button:hover:not(:disabled) {
+    background: #fff8d9;
+    border-color: #ead576;
+    color: #403713;
+  }
+
+  .spinner {
+    border-color: #dedbe9;
+    border-top-color: #7357d8;
+  }
+
+  .market-alert {
+    background: #fff1f2;
+    border-color: #f2c6cb;
+    color: #9e3040;
+  }
+
+  .market-alert button {
+    color: #8d2938;
+  }
+
+  .search-results,
+  .token-details {
+    background: #ffffff;
+    border-color: #dfe1e6;
+    box-shadow: 0 22px 60px rgba(20, 21, 26, 0.16);
+  }
+
+  .search-result {
+    color: #24252b;
+  }
+
+  .search-result:hover {
+    background: #f7f8fa;
+  }
+
+  .search-result-name small,
+  .search-result-price,
+  .search-message {
+    color: #747780;
+  }
+
+  .search-error,
+  .chart-error {
+    color: #b33143;
+  }
+
+  .modal-backdrop {
+    background: rgba(18, 19, 23, 0.48);
+  }
+
+  .details-close {
+    color: #757880;
+  }
+
+  .details-heading .asset-cell strong {
+    color: #17181d;
+  }
+
+  .compact-chart-panel {
+    background: #fbfbfc;
+    border-color: #e5e7eb;
+    box-shadow: none;
+  }
+
+  .asset-select:hover strong,
+  .mover-select:hover .mover-name strong {
+    color: #5f46bd;
+  }
+
+  @media (max-width: 850px) {
+    .sidebar {
+      background: #ffffff;
+      border-bottom-color: #e2e4e8;
+      box-shadow: 0 5px 22px rgba(20, 21, 26, 0.05);
+    }
+  }
+
+  @media (max-width: 680px) {
+    .coingecko-attribution {
+      margin-left: 0;
+    }
+
+    .data-note {
+      flex-wrap: wrap;
+    }
+  }
+
   .brand {
     margin-right: 12px;
   }

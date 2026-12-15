@@ -40,10 +40,15 @@ export default function Sidebar() {
 
       <div className="sidebar-bottom">
         <div className="network-card">
-          <span className="network-dot" />
+          <img
+            alt=""
+            aria-hidden="true"
+            className="solana-network-logo"
+            src="/solana-logo.svg"
+          />
           <span>
             <strong>Solana ecosystem</strong>
-            <small>Network overview</small>
+            <small><span className="network-dot" /> Network overview</small>
           </span>
           <Icon className="network-arrow" name="arrow" />
         </div>

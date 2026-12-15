@@ -150,15 +150,15 @@ export default function MarketChart({
             <AreaChart data={chartData} margin={{ top: 10, right: 4, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-                  <stop offset="0%" stopColor="#9b83ff" stopOpacity={0.28} />
-                  <stop offset="100%" stopColor="#9b83ff" stopOpacity={0} />
+                  <stop offset="0%" stopColor="#7357d8" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="#7357d8" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="#242633" strokeDasharray="3 5" vertical={false} />
+              <CartesianGrid stroke="#e8e8e8" strokeDasharray="3 5" vertical={false} />
               <XAxis
                 axisLine={false}
                 dataKey="time"
-                tick={{ fill: "#777987", fontSize: 11 }}
+                tick={{ fill: "#70717a", fontSize: 11 }}
                 tickLine={false}
                 tickMargin={12}
                 minTickGap={30}
@@ -166,7 +166,7 @@ export default function MarketChart({
               <YAxis
                 axisLine={false}
                 domain={["auto", "auto"]}
-                tick={{ fill: "#777987", fontSize: 11 }}
+                tick={{ fill: "#70717a", fontSize: 11 }}
                 tickFormatter={(value: number) => formatCurrency(value)}
                 tickLine={false}
                 tickMargin={8}
@@ -174,21 +174,21 @@ export default function MarketChart({
               />
               <Tooltip
                 contentStyle={{
-                  background: "#171821",
-                  border: "1px solid #30313d",
+                  background: "#ffffff",
+                  border: "1px solid #dedee5",
                   borderRadius: 10,
-                  color: "#f6f5fb",
+                  color: "#15161b",
                   fontSize: 12,
                 }}
                 formatter={(value) => [formatCurrency(Number(value)), coinName]}
-                labelStyle={{ color: "#a6a7b3", marginBottom: 4 }}
+                labelStyle={{ color: "#696a73", marginBottom: 4 }}
               />
               <Area
-                activeDot={{ r: 4, fill: "#b2a1ff", stroke: "#171821", strokeWidth: 2 }}
+                activeDot={{ r: 4, fill: "#8b5cf6", stroke: "#ffffff", strokeWidth: 2 }}
                 dataKey="price"
                 fill={`url(#${gradientId})`}
                 name={coinName}
-                stroke="#a48dff"
+                stroke="#7357d8"
                 strokeWidth={2.2}
                 type="monotone"
               />
