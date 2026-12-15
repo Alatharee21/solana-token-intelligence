@@ -14,6 +14,8 @@ import {
   type SearchResponse,
 } from "@/lib/market-data";
 
+const TOKENS_PER_PAGE = 10;
+
 function MetricCard({
   label,
   value,
@@ -199,6 +201,13 @@ function TokenDetails({
           <div><small>Market cap rank</small><strong>{token.marketCapRank ?? "—"}</strong></div>
           <div><small>Source update</small><strong>{formatTimestamp(token.lastUpdated)}</strong></div>
         </div>
+        <MarketChart
+          coinId={token.id}
+          coinName={token.name}
+          compact
+          currentPrice={token.currentPrice}
+          priceChange={token.priceChangePercentage24h}
+        />
         <p className="details-source">Market figures are supplied by CoinGecko Pro.</p>
       </section>
     </div>
@@ -216,6 +225,7 @@ export default function Dashboard() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [selectedToken, setSelectedToken] = useState<MarketCoin | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const loadMarket = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -225,6 +235,7 @@ export default function Dashboard() {
       const endpoint = isRefresh ? "/api/market?refresh=1" : "/api/market";
       const response = await fetchJson<MarketSummary>(endpoint);
       setMarket(response);
+      setCurrentPage(1);
       setLastSuccess(new Date().toISOString());
     } catch (error) {
       setMarketError(
@@ -276,8 +287,20 @@ export default function Dashboard() {
     };
   }, [query]);
 
-  const visibleTokens = useMemo(() => market?.tokens.slice(0, 10) ?? [], [market]);
+  const totalPages = market
+    ? Math.max(1, Math.ceil(market.tokens.length / TOKENS_PER_PAGE))
+    : 1;
+  const visibleTokens = useMemo(() => {
+    if (!market) return [];
+    const startIndex = (currentPage - 1) * TOKENS_PER_PAGE;
+    return market.tokens.slice(startIndex, startIndex + TOKENS_PER_PAGE);
+  }, [currentPage, market]);
   const solana = market?.solana ?? null;
+  const chartToken = selectedToken ?? solana;
+
+  useEffect(() => {
+    if (currentPage > totalPages) setCurrentPage(totalPages);
+  }, [currentPage, totalPages]);
 
   return (
     <div className="app-shell">
@@ -299,7 +322,10 @@ export default function Dashboard() {
               <input
                 aria-label="Search CoinGecko tokens"
                 autoComplete="off"
-                onChange={(event) => setQuery(event.target.value)}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder="Search tokens..."
                 type="search"
                 value={query}
@@ -414,8 +440,10 @@ export default function Dashboard() {
 
           <div className="content-grid">
             <MarketChart
-              currentPrice={solana?.currentPrice ?? null}
-              priceChange={solana?.priceChangePercentage24h ?? null}
+              coinId={chartToken?.id ?? "solana"}
+              coinName={chartToken?.name ?? "Solana"}
+              currentPrice={chartToken?.currentPrice ?? null}
+              priceChange={chartToken?.priceChangePercentage24h ?? null}
             />
             <section className="panel movers-panel" aria-labelledby="movers-title">
               <div className="panel-heading">
@@ -491,10 +519,33 @@ export default function Dashboard() {
             <div className="table-footer">
               <span>
                 {market
-                  ? `Showing ${visibleTokens.length} of ${market.tokenCount} returned assets`
+                  ? `Showing ${(currentPage - 1) * TOKENS_PER_PAGE + 1}-${Math.min(
+                      currentPage * TOKENS_PER_PAGE,
+                      market.tokenCount,
+                    )} of ${market.tokenCount} returned assets`
                   : "CoinGecko data unavailable"}
               </span>
-              <span>Values in USD</span>
+              <div className="pagination" aria-label="Token table pagination">
+                <button
+                  disabled={currentPage === 1 || marketLoading}
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  type="button"
+                >
+                  Previous
+                </button>
+                <span aria-live="polite">
+                  Page {market ? currentPage : 0} of {market ? totalPages : 0}
+                </span>
+                <button
+                  disabled={currentPage === totalPages || marketLoading}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.min(totalPages, page + 1))
+                  }
+                  type="button"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </section>
 

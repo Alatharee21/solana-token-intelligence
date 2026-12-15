@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -50,11 +50,14 @@ export default function MarketChart({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const gradientId = `marketFill${useId().replace(/:/g, "")}`;
+  const requestSequence = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
+    const requestId = ++requestSequence.current;
     setLoading(true);
     setError(null);
+    setPoints(null);
     onHistoryData?.(null);
 
     fetchJson<ChartResponse>(
@@ -62,24 +65,29 @@ export default function MarketChart({
       controller.signal,
     )
       .then((response) => {
+        if (controller.signal.aborted || requestId !== requestSequence.current) return;
         setPoints(response.prices);
         onHistoryData?.(response);
       })
       .catch((requestError: unknown) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || requestId !== requestSequence.current) return;
         setError(
           requestError instanceof Error
             ? requestError.message
-            : "Could not load SOL price history.",
+            : `Could not load ${coinName} price history.`,
         );
         setPoints(null);
         onHistoryData?.(null);
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && requestId === requestSequence.current) {
+          setLoading(false);
+        }
       });
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [coinId, onHistoryData, range]);
 
   const chartData =
@@ -172,7 +180,7 @@ export default function MarketChart({
                   color: "#f6f5fb",
                   fontSize: 12,
                 }}
-                formatter={(value) => [formatCurrency(Number(value)), "SOL"]}
+                formatter={(value) => [formatCurrency(Number(value)), coinName]}
                 labelStyle={{ color: "#a6a7b3", marginBottom: 4 }}
               />
               <Area
